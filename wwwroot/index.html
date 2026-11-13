@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stok Takip</title>
+<style>
+  :root {
+    --zemin: #f5f6f8;
+    --kart: #ffffff;
+    --cizgi: #e2e5ea;
+    --yazi: #1b2430;
+    --soluk: #667085;
+    --vurgu: #3451b2;
+    --vurgu-koyu: #2a4193;
+    --yesil: #17803d;
+    --yesil-zemin: #e8f5ec;
+    --sari: #a15c07;
+    --sari-zemin: #fdf3dc;
+    --kirmizi: #b42318;
+    --kirmizi-zemin: #fdecea;
+    --golge: 0 1px 2px rgba(16, 24, 40, .06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--zemin);
+    color: var(--yazi);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    background: #1b2430;
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header a { color: #c7d0e0; font-size: 13px; text-decoration: none; }
+  header a:hover { color: #fff; text-decoration: underline; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px; }
+
+  .ozet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .ozet div { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; padding: 14px 18px; box-shadow: var(--golge); }
+  .ozet span { display: block; color: var(--soluk); font-size: 13px; }
+  .ozet strong { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .ozet .uyari strong { color: var(--sari); }
+
+  .duzen { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+  .yan { display: grid; gap: 20px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; box-shadow: var(--golge); overflow: hidden; }
+  .kart-baslik { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--cizgi); }
+  .kart-baslik h2 { font-size: 15px; margin: 0; font-weight: 600; }
+  .kart-govde { padding: 12px 16px; }
+  .tablo-kap { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--cizgi); white-space: nowrap; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--soluk); font-weight: 600; background: #fafbfc; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafbfd; }
+  .sayi { text-align: right; font-variant-numeric: tabular-nums; }
+  .islem { text-align: right; }
+  .bos { color: var(--soluk); text-align: center; padding: 22px 12px; white-space: normal; }
+  .kod { color: var(--soluk); font-variant-numeric: tabular-nums; }
+
+  .rozet { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rozet.iyi { background: var(--yesil-zemin); color: var(--yesil); }
+  .rozet.az { background: var(--sari-zemin); color: var(--sari); }
+  .rozet.yok { background: var(--kirmizi-zemin); color: var(--kirmizi); }
+
+  button {
+    font: inherit; font-size: 13px; cursor: pointer;
+    border: 1px solid var(--cizgi); background: #fff; color: var(--yazi);
+    padding: 5px 10px; border-radius: 7px;
+  }
+  button:hover { background: #f2f4f7; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
+  button.ana { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 600; }
+  button.ana:hover { background: var(--vurgu-koyu); }
+  button.giris { color: var(--yesil); border-color: #b9dfc5; }
+  button.giris:hover { background: var(--yesil-zemin); }
+  button.cikis { color: var(--sari); border-color: #ecd49b; }
+  button.cikis:hover { background: var(--sari-zemin); }
+  button.tehlike { color: var(--kirmizi); border-color: #f1c1bb; }
+  button.tehlike:hover { background: var(--kirmizi-zemin); }
+  .dugmeler { display: inline-flex; gap: 6px; }
+
+  .liste { list-style: none; margin: 0; padding: 0; }
+  .liste li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--cizgi); }
+  .liste li:last-child { border-bottom: none; }
+  .liste li.bos { display: block; }
+  .liste small { color: var(--soluk); }
+  .satir-form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--cizgi); background: #fafbfc; }
+  .satir-form input { flex: 1; min-width: 0; }
+
+  input, select {
+    font: inherit; width: 100%;
+    padding: 7px 10px; border: 1px solid #cfd4dc; border-radius: 7px; background: #fff; color: var(--yazi);
+  }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .alan { margin-bottom: 12px; }
+  .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  dialog { border: none; border-radius: 12px; padding: 0; width: min(480px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(16, 24, 40, .25); color: var(--yazi); }
+  dialog.genis { width: min(680px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(16, 24, 40, .45); }
+  dialog h3 { margin: 0; padding: 16px 20px; font-size: 16px; border-bottom: 1px solid var(--cizgi); }
+  dialog .govde { padding: 16px 20px; }
+  dialog .alt { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--cizgi); background: #fafbfc; }
+  .form-hata { background: var(--kirmizi-zemin); color: var(--kirmizi); border-radius: 7px; padding: 8px 12px; margin-bottom: 12px; font-size: 14px; }
+  .ipucu { color: var(--soluk); font-size: 13px; margin: 0 0 12px; }
+
+  #bildirim { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 50; }
+  .bildirim { padding: 10px 14px; border-radius: 8px; color: #fff; box-shadow: 0 6px 20px rgba(16, 24, 40, .2); max-width: 380px; font-size: 14px; }
+  .bildirim.tamam { background: var(--yesil); }
+  .bildirim.hata { background: var(--kirmizi); }
+
+  .gunluk-kart { margin-top: 20px; }
+  .gunluk-secenek { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--soluk); }
+  .gunluk-secenek label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; cursor: pointer; }
+  .gunluk-secenek input { width: auto; }
+  #gunluk { max-height: 360px; overflow-y: auto; }
+  #gunluk details { border-bottom: 1px solid var(--cizgi); }
+  #gunluk details:last-child { border-bottom: none; }
+  #gunluk summary { display: flex; align-items: center; gap: 10px; padding: 7px 16px; cursor: pointer; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; list-style: none; }
+  #gunluk summary::-webkit-details-marker { display: none; }
+  #gunluk summary:hover { background: #fafbfd; }
+  #gunluk .saat { color: var(--soluk); }
+  #gunluk .adres { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .metot { display: inline-block; width: 58px; text-align: center; border-radius: 5px; padding: 1px 0; font-weight: 700; font-size: 12px; }
+  .metot.GET { background: #e7edf7; color: #2c4a7c; }
+  .metot.POST { background: var(--yesil-zemin); color: var(--yesil); }
+  .metot.PUT { background: var(--sari-zemin); color: var(--sari); }
+  .metot.DELETE { background: var(--kirmizi-zemin); color: var(--kirmizi); }
+  .durum { font-weight: 700; }
+  .durum.ok { color: var(--yesil); }
+  .durum.kotu { color: var(--kirmizi); }
+  #gunluk pre { margin: 0; padding: 4px 16px 10px 84px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; color: #344054; }
+  #gunluk pre b { color: var(--soluk); font-weight: 600; }
+
+  @media (max-width: 900px) {
+    .duzen { grid-template-columns: 1fr; }
+    .ozet { grid-template-columns: 1fr; }
+    main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Stok Takip</h1>
+  <a href="/swagger" target="_blank" rel="noopener">Swagger'ı aç</a>
+</header>
+
+<main>
+  <section class="ozet" aria-label="Özet">
+    <div><span>Ürün</span><strong id="ozet-urun">–</strong></div>
+    <div class="uyari"><span>Kritik stokta</span><strong id="ozet-kritik">–</strong></div>
+    <div><span>Kategori</span><strong id="ozet-kategori">–</strong></div>
+  </section>
+
+  <div class="duzen">
+    <section class="kart">
+      <div class="kart-baslik">
+        <h2>Ürünler</h2>
+        <button class="ana" id="btn-yeni-urun">+ Yeni ürün</button>
+      </div>
+      <div class="tablo-kap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kod</th><th>Ürün</th><th>Kategori</th>
+              <th class="sayi">Fiyat</th><th class="sayi">Stok</th><th class="sayi">Kritik</th>
+              <th class="islem">İşlemler</th>
+            </tr>
+          </thead>
+          <tbody id="urun-govde"><tr><td colspan="7" class="bos">Yükleniyor…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="yan">
+      <section class="kart">
+        <div class="kart-baslik"><h2>Kritik stok</h2></div>
+        <ul class="liste" id="kritik-liste"><li class="bos">Yükleniyor…</li></ul>
+      </section>
+
+      <section class="kart">
+        <div class="kart-baslik"><h2>Kategoriler</h2></div>
+        <ul class="liste" id="kategori-liste"><li class="bos">Yükleniyor…</li></ul>
+        <form class="satir-form" id="kategori-form">
+          <input id="kategori-ad" placeholder="Yeni kategori adı" aria-label="Yeni kategori adı" maxlength="100">
+          <button class="ana" type="submit">Ekle</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <section class="kart gunluk-kart">
+    <div class="kart-baslik">
+      <h2>API günlüğü</h2>
+      <div class="gunluk-secenek">
+        <label><input type="checkbox" id="get-gizle"> Okuma isteklerini (GET) gizle</label>
+        <button id="gunluk-temizle">Temizle</button>
+      </div>
+    </div>
+    <div class="kart-govde">
+      <p class="ipucu">Bu sayfanın backend'e gönderdiği her istek burada görünür. Bir satıra tıklarsan gönderilen veriyi ve gelen cevabı görürsün.</p>
+    </div>
+    <div id="gunluk"></div>
+  </section>
+</main>
+
+<!-- Ürün ekleme / düzenleme -->
+<dialog id="urun-dialog">
+  <form id="urun-form">
+    <h3 id="urun-dialog-baslik">Yeni ürün</h3>
+    <div class="govde">
+      <div class="form-hata" id="urun-hata" hidden></div>
+      <div class="iki">
+        <div class="alan"><label for="u-kod">Ürün kodu</label><input id="u-kod" maxlength="30"></div>
+        <div class="alan">
+          <label for="u-kategori">Kategori</label>
+          <select id="u-kategori"></select>
+        </div>
+      </div>
+      <div class="alan"><label for="u-ad">Ürün adı</label><input id="u-ad" maxlength="200"></div>
+      <div class="iki">
+        <div class="alan"><label for="u-fiyat">Fiyat (₺)</label><input id="u-fiyat" type="number" step="0.01" value="0"></div>
+        <div class="alan"><label for="u-kritik">Kritik stok seviyesi</label><input id="u-kritik" type="number" step="1" value="0"></div>
+      </div>
+    </div>
+    <div class="alt">
+      <button type="button" data-kapat>Vazgeç</button>
+      <button type="submit" class="ana">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Stok girişi / çıkışı -->
+<dialog id="stok-dialog">
+  <form id="stok-form">
+    <h3 id="stok-dialog-baslik">Stok girişi</h3>
+    <div class="govde">
+      <p class="ipucu" id="stok-bilgi"></p>
+      <div class="form-hata" id="stok-hata" hidden></div>
+      <div class="alan"><label for="s-miktar">Miktar</label><input id="s-miktar" type="number" step="1"></div>
+      <div class="alan"><label for="s-aciklama">Açıklama</label><input id="s-aciklama" maxlength="250" placeholder="Örn: tedarikçiden alım, satış, sayım farkı"></div>
+    </div>
+    <div class="alt">
+      <button type="button" data-kapat>Vazgeç</button>
+      <button type="submit" class="ana">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Hareket geçmişi -->
+<dialog id="hareket-dialog" class="genis">
+  <h3 id="hareket-baslik">Hareketler</h3>
+  <div class="tablo-kap" style="max-height: 55vh; overflow-y: auto;">
+    <table>
+      <thead><tr><th>Tarih</th><th>Tip</th><th class="sayi">Miktar</th><th>Açıklama</th></tr></thead>
+      <tbody id="hareket-govde"></tbody>
+    </table>
+  </div>
+  <div class="alt"><button type="button" data-kapat>Kapat</button></div>
+</dialog>
+
+<!-- Kategori adını değiştirme -->
+<dialog id="kategori-dialog">
+  <form id="kategori-duzenle-form">
+    <h3>Kategoriyi düzenle</h3>
+    <div class="govde">
+      <div class="form-hata" id="kategori-hata" hidden></div>
+      <div class="alan"><label for="k-ad">Kategori adı</label><input id="k-ad" maxlength="100"></div>
+    </div>
+    <div class="alt">
+      <button type="button" data-kapat>Vazgeç</button>
+      <button type="submit" class="ana">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Onay -->
+<dialog id="onay-dialog">
+  <h3>Emin misin?</h3>
+  <div class="govde"><p id="onay-mesaj" style="margin: 0;"></p></div>
+  <div class="alt">
+    <button type="button" id="onay-hayir">Vazgeç</button>
+    <button type="button" id="onay-evet" class="tehlike">Sil</button>
+  </div>
+</dialog>
+
+<div id="bildirim" aria-live="polite"></div>
+
+<script>
+// =====================================================================
+//  Bu sayfa backend'deki API adreslerine istek gönderir ve gelen
+//  cevabı ekrana çizer. Kurallar burada değil, backend'deki
+//  service sınıflarında durur; sayfa sadece sonucu gösterir.
+// =====================================================================
+
+const $ = (id) => document.getElementById(id);
+
+let urunler = [];
+let kategoriler = [];
+let kritikler = [];
+let stoklar = {};          // urunId -> bakiye
+let duzenlenenUrunId = null;
+let duzenlenenKategoriId = null;
+let stokIslemi = null;     // { urun, tip: "giris" | "cikis" }
+
+// ---------- API ile konuşan tek fonksiyon ----------
+
+class ApiHatasi extends Error {}
+
+async function api(metot, adres, govde) {
+  const kayit = { saat: new Date(), metot, adres, govde, durum: null, cevap: null };
+  let yanit;
+  try {
+    yanit = await fetch(adres, {
+      method: metot,
+      headers: govde ? { "Content-Type": "application/json" } : undefined,
+      body: govde ? JSON.stringify(govde) : undefined
+    });
+  } catch {
+    kayit.durum = "bağlantı yok";
+    gunlugeYaz(kayit);
+    throw new ApiHatasi("Backend'e ulaşılamadı. Uygulama çalışıyor mu?");
+  }
+
+  const metin = await yanit.text();
+  let veri = metin;
+  try { veri = JSON.parse(metin); } catch { /* düz metin cevap */ }
+
+  kayit.durum = yanit.status;
+  kayit.cevap = veri;
+  gunlugeYaz(kayit);
+
+  if (!yanit.ok) throw new ApiHatasi(hataMetni(veri, yanit.status));
+  return veri;
+}
+
+function hataMetni(veri, durum) {
+  if (typeof veri === "string" && veri.trim()) return veri;
+  if (veri && veri.errors) return Object.values(veri.errors).flat().join(" ");
+  if (veri && veri.title) return veri.title;
+  return "İstek başarısız oldu (" + durum + ").";
+}
+
+// ---------- Veriyi backend'den çekme ----------
+
+async function yenile() {
+  try {
+    [urunler, kategoriler, kritikler] = await Promise.all([
+      api("GET", "/api/urunler"),
+      api("GET", "/api/kategoriler"),
+      api("GET", "/api/stok/kritik")
+    ]);
+    const bakiyeler = await Promise.all(urunler.map((u) => api("GET", "/api/stok/" + u.id)));
+    stoklar = {};
+    bakiyeler.forEach((b) => { stoklar[b.urunId] = b.bakiye; });
+    ciz();
+  } catch (hata) {
+    bildir(hata.message, "hata");
+    $("urun-govde").innerHTML = '<tr><td colspan="7" class="bos">Veri alınamadı.</td></tr>';
+  }
+}
+
+// ---------- Ekrana çizme ----------
+
+const para = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function el(etiket, ozellikler, ...cocuklar) {
+  const e = document.createElement(etiket);
+  for (const [ad, deger] of Object.entries(ozellikler || {})) {
+    if (ad === "class") e.className = deger;
+    else if (ad.startsWith("on")) e.addEventListener(ad.slice(2), deger);
+    else e.setAttribute(ad, deger);
+  }
+  for (const c of cocuklar) e.append(c);
+  return e;
+}
+
+function ciz() {
+  $("ozet-urun").textContent = urunler.length;
+  $("ozet-kritik").textContent = kritikler.length;
+  $("ozet-kategori").textContent = kategoriler.length;
+  urunleriCiz();
+  kritikleriCiz();
+  kategorileriCiz();
+}
+
+function stokRozeti(urun) {
+  const stok = stoklar[urun.id] ?? 0;
+  const sinif = stok <= 0 ? "yok" : stok < urun.kritikSeviye ? "az" : "iyi";
+  return el("span", { class: "rozet " + sinif }, String(stok));
+}
+
+function urunleriCiz() {
+  const govde = $("urun-govde");
+  govde.replaceChildren();
+  if (urunler.length === 0) {
+    govde.append(el("tr", {}, el("td", { colspan: "7", class: "bos" }, "Henüz ürün yok. Sağ üstten ekleyebilirsin.")));
+    return;
+  }
+  for (const u of urunler) {
+    govde.append(el("tr", {},
+      el("td", { class: "kod" }, u.kod),
+      el("td", {}, u.ad),
+      el("td", {}, u.kategori ? u.kategori.ad : "–"),
+      el("td", { class: "sayi" }, para.format(u.fiyat) + " ₺"),
+      el("td", { class: "sayi" }, stokRozeti(u)),
+      el("td", { class: "sayi" }, String(u.kritikSeviye)),
+      el("td", { class: "islem" },
+        el("span", { class: "dugmeler" },
+          el("button", { class: "giris", onclick: () => stokAc(u, "giris") }, "Giriş"),
+          el("button", { class: "cikis", onclick: () => stokAc(u, "cikis") }, "Çıkış"),
+          el("button", { onclick: () => hareketleriAc(u) }, "Hareketler"),
+          el("button", { onclick: () => urunFormuAc(u) }, "Düzenle"),
+          el("button", { class: "tehlike", onclick: () => urunSil(u) }, "Sil")
+        )
+      )
+    ));
+  }
+}
+
+function kritikleriCiz() {
+  const liste = $("kritik-liste");
+  liste.replaceChildren();
+  if (kritikler.length === 0) {
+    liste.append(el("li", { class: "bos" }, "Kritik seviyenin altında ürün yok."));
+    return;
+  }
+  for (const k of kritikler) {
+    liste.append(el("li", {},
+      el("span", {}, k.ad, " ", el("small", {}, k.kod)),
+      el("span", {},
+        el("span", { class: "rozet " + (k.bakiye <= 0 ? "yok" : "az") }, String(k.bakiye)),
+        " ", el("small", {}, "/ " + k.kritikSeviye)
+      )
+    ));
+  }
+}
+
+function kategorileriCiz() {
+  const liste = $("kategori-liste");
+  liste.replaceChildren();
+  if (kategoriler.length === 0) {
+    liste.append(el("li", { class: "bos" }, "Henüz kategori yok."));
+    return;
+  }
+  for (const k of kategoriler) {
+    const adet = urunler.filter((u) => u.kategoriId === k.id).length;
+    liste.append(el("li", {},
+      el("span", {}, k.ad, " ", el("small", {}, adet + " ürün")),
+      el("span", { class: "dugmeler" },
+        el("button", { onclick: () => kategoriDuzenleAc(k) }, "Düzenle"),
+        el("button", { class: "tehlike", onclick: () => kategoriSil(k) }, "Sil")
+      )
+    ));
+  }
+}
+
+// ---------- Ürün işlemleri ----------
+
+function urunFormuAc(urun) {
+  duzenlenenUrunId = urun ? urun.id : null;
+  $("urun-dialog-baslik").textContent = urun ? "Ürünü düzenle" : "Yeni ürün";
+  $("urun-hata").hidden = true;
+
+  const secim = $("u-kategori");
+  secim.replaceChildren(el("option", { value: "0" }, "Seçin…"));
+  for (const k of kategoriler) secim.append(el("option", { value: String(k.id) }, k.ad));
+
+  $("u-kod").value = urun ? urun.kod : "";
+  $("u-ad").value = urun ? urun.ad : "";
+  $("u-fiyat").value = urun ? urun.fiyat : 0;
+  $("u-kritik").value = urun ? urun.kritikSeviye : 0;
+  secim.value = urun ? String(urun.kategoriId) : "0";
+
+  $("urun-dialog").showModal();
+  $("u-kod").focus();
+}
+
+$("btn-yeni-urun").addEventListener("click", () => urunFormuAc(null));
+
+$("urun-form").addEventListener("submit", async (olay) => {
+  olay.preventDefault();
+  const govde = {
+    kod: $("u-kod").value.trim(),
+    ad: $("u-ad").value.trim(),
+    fiyat: Number($("u-fiyat").value || 0),
+    kategoriId: Number($("u-kategori").value),
+    kritikSeviye: Number($("u-kritik").value || 0)
+  };
+  try {
+    if (duzenlenenUrunId === null) {
+      await api("POST", "/api/urunler", govde);
+      bildir("'" + govde.ad + "' eklendi.");
+    } else {
+      await api("PUT", "/api/urunler/" + duzenlenenUrunId, govde);
+      bildir("'" + govde.ad + "' güncellendi.");
+    }
+    $("urun-dialog").close();
+    await yenile();
+  } catch (hata) {
+    formHatasi("urun-hata", hata.message);
+  }
+});
+
+async function urunSil(urun) {
+  const tamam = await onayIste("'" + urun.ad + "' ürünü ve stok hareketleri silinecek. Bu işlem geri alınamaz.");
+  if (!tamam) return;
+  try {
+    await api("DELETE", "/api/urunler/" + urun.id);
+    bildir("'" + urun.ad + "' silindi.");
+    await yenile();
+  } catch (hata) {
+    bildir(hata.message, "hata");
+  }
+}
+
+// ---------- Stok işlemleri ----------
+
+function stokAc(urun, tip) {
+  stokIslemi = { urun, tip };
+  $("stok-dialog-baslik").textContent = tip === "giris" ? "Stok girişi" : "Stok çıkışı";
+  $("stok-bilgi").textContent = urun.kod + " · " + urun.ad + " · Mevcut stok: " + (stoklar[urun.id] ?? 0);
+  $("stok-hata").hidden = true;
+  $("s-miktar").value = "";
+  $("s-aciklama").value = "";
+  $("stok-dialog").showModal();
+  $("s-miktar").focus();
+}
+
+$("stok-form").addEventListener("submit", async (olay) => {
+  olay.preventDefault();
+  const govde = {
+    urunId: stokIslemi.urun.id,
+    miktar: Number($("s-miktar").value || 0),
+    aciklama: $("s-aciklama").value.trim() || null
+  };
+  try {
+    const mesaj = await api("POST", "/api/stok/" + stokIslemi.tip, govde);
+    bildir(typeof mesaj === "string" ? mesaj : "Kaydedildi.");
+    $("stok-dialog").close();
+    await yenile();
+  } catch (hata) {
+    formHatasi("stok-hata", hata.message);
+  }
+});
+
+async function hareketleriAc(urun) {
+  try {
+    const hareketler = await api("GET", "/api/stok/" + urun.id + "/hareketler");
+    $("hareket-baslik").textContent = urun.ad + " · Hareketler";
+    const govde = $("hareket-govde");
+    govde.replaceChildren();
+    if (hareketler.length === 0) {
+      govde.append(el("tr", {}, el("td", { colspan: "4", class: "bos" }, "Bu ürün için henüz hareket yok.")));
+    }
+    for (const h of hareketler) {
+      const giris = h.tip === 1;   // backend'deki enum: 1 = Giriş, 2 = Çıkış
+      govde.append(el("tr", {},
+        el("td", {}, new Date(h.tarih).toLocaleString("tr-TR")),
+        el("td", {}, el("span", { class: "rozet " + (giris ? "iyi" : "az") }, giris ? "Giriş" : "Çıkış")),
+        el("td", { class: "sayi" }, (giris ? "+" : "−") + h.miktar),
+        el("td", { style: "white-space: normal" }, h.aciklama || "")
+      ));
+    }
+    $("hareket-dialog").showModal();
+  } catch (hata) {
+    bildir(hata.message, "hata");
+  }
+}
+
+// ---------- Kategori işlemleri ----------
+
+$("kategori-form").addEventListener("submit", async (olay) => {
+  olay.preventDefault();
+  const ad = $("kategori-ad").value.trim();
+  try {
+    await api("POST", "/api/kategoriler", { ad });
+    $("kategori-ad").value = "";
+    bildir("'" + ad + "' kategorisi eklendi.");
+    await yenile();
+  } catch (hata) {
+    bildir(hata.message, "hata");
+  }
+});
+
+function kategoriDuzenleAc(kategori) {
+  duzenlenenKategoriId = kategori.id;
+  $("kategori-hata").hidden = true;
+  $("k-ad").value = kategori.ad;
+  $("kategori-dialog").showModal();
+  $("k-ad").select();
+}
+
+$("kategori-duzenle-form").addEventListener("submit", async (olay) => {
+  olay.preventDefault();
+  try {
+    await api("PUT", "/api/kategoriler/" + duzenlenenKategoriId, { ad: $("k-ad").value.trim() });
+    $("kategori-dialog").close();
+    bildir("Kategori güncellendi.");
+    await yenile();
+  } catch (hata) {
+    formHatasi("kategori-hata", hata.message);
+  }
+});
+
+async function kategoriSil(kategori) {
+  const tamam = await onayIste("'" + kategori.ad + "' kategorisi silinecek.");
+  if (!tamam) return;
+  try {
+    await api("DELETE", "/api/kategoriler/" + kategori.id);
+    bildir("'" + kategori.ad + "' silindi.");
+    await yenile();
+  } catch (hata) {
+    bildir(hata.message, "hata");
+  }
+}
+
+// ---------- Yardımcılar: bildirim, onay, form hatası ----------
+
+function bildir(mesaj, tur) {
+  const kutu = el("div", { class: "bildirim " + (tur === "hata" ? "hata" : "tamam") }, mesaj);
+  $("bildirim").append(kutu);
+  setTimeout(() => kutu.remove(), tur === "hata" ? 6000 : 3500);
+}
+
+function formHatasi(id, mesaj) {
+  $(id).textContent = mesaj;
+  $(id).hidden = false;
+}
+
+function onayIste(mesaj) {
+  return new Promise((coz) => {
+    const pencere = $("onay-dialog");
+    $("onay-mesaj").textContent = mesaj;
+    const bitir = (sonuc) => {
+      $("onay-evet").onclick = null;
+      $("onay-hayir").onclick = null;
+      pencere.onclose = null;
+      if (pencere.open) pencere.close();
+      coz(sonuc);
+    };
+    $("onay-evet").onclick = () => bitir(true);
+    $("onay-hayir").onclick = () => bitir(false);
+    pencere.onclose = () => bitir(false);
+    pencere.showModal();
+  });
+}
+
+document.querySelectorAll("[data-kapat]").forEach((dugme) => {
+  dugme.addEventListener("click", () => dugme.closest("dialog").close());
+});
+
+// ---------- API günlüğü ----------
+
+const gunlukKayitlari = [];
+
+function gunlukSatiri(k) {
+  const basarili = typeof k.durum === "number" && k.durum < 400;
+  const ayrinti = el("pre", {});
+  if (k.govde) ayrinti.append(el("b", {}, "Gönderilen:\n"), JSON.stringify(k.govde, null, 2) + "\n\n");
+  ayrinti.append(el("b", {}, "Gelen cevap:\n"),
+    typeof k.cevap === "string" ? (k.cevap || "(boş)") : JSON.stringify(k.cevap, null, 2));
+  return el("details", {},
+    el("summary", {},
+      el("span", { class: "saat" }, k.saat.toLocaleTimeString("tr-TR")),
+      el("span", { class: "metot " + k.metot }, k.metot),
+      el("span", { class: "adres" }, k.adres),
+      el("span", { class: "durum " + (basarili ? "ok" : "kotu") }, String(k.durum))
+    ),
+    ayrinti
+  );
+}
+
+function gunlugeYaz(kayit) {
+  kayit.satir = gunlukSatiri(kayit);
+  gunlukKayitlari.unshift(kayit);
+  if (gunlukKayitlari.length > 80) gunlukKayitlari.pop();
+  gunluguCiz();
+}
+
+// Satırlar yeniden oluşturulmaz, sadece yerleştirilir; böylece açık olan ayrıntılar kapanmaz.
+function gunluguCiz() {
+  const getGizli = $("get-gizle").checked;
+  const gosterilecek = gunlukKayitlari.filter((k) => !(getGizli && k.metot === "GET"));
+  if (gosterilecek.length === 0) {
+    $("gunluk").replaceChildren(el("div", { class: "bos" }, "Henüz gösterilecek istek yok."));
+    return;
+  }
+  $("gunluk").replaceChildren(...gosterilecek.map((k) => k.satir));
+}
+
+$("get-gizle").addEventListener("change", gunluguCiz);
+$("gunluk-temizle").addEventListener("click", () => { gunlukKayitlari.length = 0; gunluguCiz(); });
+
+// ---------- Başlangıç ----------
+
+gunluguCiz();
+yenile();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Derleme çıktıları
+bin/
+obj/
+
+# Visual Studio'nun kişisel ayar dosyaları
+.vs/
+*.user
+
+# Yerel veritabanı (uygulama ilk açılışta kendisi oluşturur)
+*.db
+*.db-shm
+*.db-wal
