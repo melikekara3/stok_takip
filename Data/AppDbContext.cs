@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using stok_takip.models;
 
 
@@ -13,4 +13,13 @@ public class AppDbContext : DbContext
     public DbSet<Urun> Urunler { get; set; }
     public DbSet<Kategori> Kategoriler { get; set; }
     public DbSet<StokHareketi> StokHareketleri { get; set; }
+    public DbSet<Kullanici> Kullanicilar { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        
+        modelBuilder.Entity<Kullanici>()
+            .HasIndex(k => k.KullaniciAdi)
+            .IsUnique();
+    }
 }

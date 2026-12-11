@@ -145,13 +145,32 @@
     .ozet { grid-template-columns: 1fr; }
     main { padding: 16px; }
   }
+  #giris-ekrani { position: fixed; inset: 0; background: var(--zemin); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  #giris-ekrani form { background: var(--kart); padding: 24px; border-radius: 8px; box-shadow: var(--golge); display: flex; flex-direction: column; gap: 10px; width: 300px; }
+  #giris-ekrani input { padding: 8px; border: 1px solid var(--cizgi); border-radius: 6px; font: inherit; }
+  #giris-hata { color: var(--kirmizi); font-size: 13px; min-height: 18px; }
 </style>
 </head>
 <body>
 
+<!-- Giriş ekranı: token yoksa tüm sayfanın üstünü kaplar -->
+<div id="giris-ekrani">
+  <form id="giris-formu">
+    <h2>Giriş yap</h2>
+    <input id="giris-ad" placeholder="Kullanıcı adı" autocomplete="username" required>
+    <input id="giris-sifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
+    <div id="giris-hata"></div>
+    <button class="ana" type="submit">Giriş</button>
+  </form>
+</div>
+
 <header>
   <h1>Stok Takip</h1>
-  <a href="/swagger" target="_blank" rel="noopener">Swagger'ı aç</a>
+  <div>
+    <a href="/swagger" target="_blank" rel="noopener">Swagger'ı aç</a>
+    &nbsp;·&nbsp;
+    <a href="#" id="btn-cikis">Çıkış yap</a>
+  </div>
 </header>
 
 <main>
@@ -317,12 +336,19 @@ let stokIslemi = null;     // { urun, tip: "giris" | "cikis" }
 class ApiHatasi extends Error {}
 
 async function api(metot, adres, govde) {
-  const kayit = { saat: new Date(), metot, adres, govde, durum: null, cevap: null };
+  // Giriş/kayıt isteklerinde şifre günlükte açık görünmesin
+  const gizliGovde = adres.startsWith("/api/auth") && govde ? { ...govde, sifre: "******" } : govde;
+  const kayit = { saat: new Date(), metot, adres, govde: gizliGovde, durum: null, cevap: null };
   let yanit;
+  // Token varsa her isteğe "Authorization: Bearer ..." başlığı olarak eklenir
+  const basliklar = {};
+  if (govde) basliklar["Content-Type"] = "application/json";
+  const token = localStorage.getItem("token");
+  if (token) basliklar["Authorization"] = "Bearer " + token;
   try {
     yanit = await fetch(adres, {
       method: metot,
-      headers: govde ? { "Content-Type": "application/json" } : undefined,
+      headers: basliklar,
       body: govde ? JSON.stringify(govde) : undefined
     });
   } catch {
@@ -334,6 +360,12 @@ async function api(metot, adres, govde) {
   const metin = await yanit.text();
   let veri = metin;
   try { veri = JSON.parse(metin); } catch { /* düz metin cevap */ }
+
+  // 401 = token yok ya da süresi doldu: giriş ekranına dön
+  if (yanit.status === 401 && adres !== "/api/auth/giris") {
+    cikisYap();
+    throw new ApiHatasi("Oturum süresi doldu, tekrar giriş yap.");
+  }
 
   kayit.durum = yanit.status;
   kayit.cevap = veri;
@@ -703,8 +735,38 @@ $("gunluk-temizle").addEventListener("click", () => { gunlukKayitlari.length = 0
 
 // ---------- Başlangıç ----------
 
+// ---------- Giriş / çıkış ----------
+
+function cikisYap() {
+  localStorage.removeItem("token");
+  $("giris-ekrani").style.display = "flex";
+}
+
+$("giris-formu").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("giris-hata").textContent = "";
+  try {
+    const sonuc = await api("POST", "/api/auth/giris", {
+      kullaniciAdi: $("giris-ad").value,
+      sifre: $("giris-sifre").value
+    });
+    localStorage.setItem("token", sonuc.token);
+    $("giris-sifre").value = "";
+    $("giris-ekrani").style.display = "none";
+    yenile();
+  } catch (hata) {
+    $("giris-hata").textContent = hata.message;
+  }
+});
+
+$("btn-cikis").addEventListener("click", (e) => { e.preventDefault(); cikisYap(); });
+
 gunluguCiz();
-yenile();
+// Tarayıcıda token varsa direkt içeri al, yoksa giriş ekranında kal
+if (localStorage.getItem("token")) {
+  $("giris-ekrani").style.display = "none";
+  yenile();
+}
 </script>
 </body>
 </html>

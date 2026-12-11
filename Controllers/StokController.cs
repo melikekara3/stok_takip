@@ -1,9 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using stok_takip.models;
 using stok_takip.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace stok_takip.Controllers;
-
+[Authorize]
 [ApiController]
 [Route("api/stok")]
 public class StokController : ControllerBase

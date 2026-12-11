@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using stok_takip.models;
 using stok_takip.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace stok_takip.Controllers;
 //kurallar service de tanımlı controller sadece gelen istekleri service e yollayıp kontrol ettirip ona göre uyguluyor ya da hata gönderiyor
+[Authorize]
 [ApiController]
 [Route("api/urunler")]
 public class UrunlerController : ControllerBase

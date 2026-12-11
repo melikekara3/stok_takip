@@ -32,6 +32,32 @@ namespace stok_takip.Migrations
                     b.ToTable("Kategoriler");
                 });
 
+            modelBuilder.Entity("stok_takip.models.Kullanici", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SifreHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KullaniciAdi")
+                        .IsUnique();
+
+                    b.ToTable("Kullanicilar");
+                });
+
             modelBuilder.Entity("stok_takip.models.StokHareketi", b =>
                 {
                     b.Property<int>("Id")
